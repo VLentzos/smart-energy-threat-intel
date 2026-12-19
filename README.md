@@ -1,10 +1,6 @@
 # Smart-Energy Threat-Intelligence Pipeline
 
-> **⚠️ Demo / simulation only — not connected to any real system.**
-> Everything in this repository runs against **synthetic data**. No real
-> company infrastructure, no real credentials or tokens, and no real
-> customer data are included or required anywhere in this repo. It's safe
-> to clone and run to see how the pipeline behaves end-to-end.
+> **Demo / simulation only.** All data in this project is synthetic. Hostnames use the reserved `.example` domain and all IP addresses come from the documentation ranges (RFC 5737: `198.51.100.0/24`, `203.0.113.0/24`) or private space. Nothing here connects to a real installation, and no credentials are included. The MISP staging step only talks to an instance *you* configure.
 
 Turn device logs from smart-energy installations (solar inverters, smart meters,
 SCADA gateways, battery storage) into structured **MISP events** — with a
@@ -23,9 +19,9 @@ pipeline produces events that use exactly those tags and objects.
 
 ```
              adapters/                          analyze_to_misp.py
- vendor  ┌─────────────┐   canonical logs   ┌──────────────────┐   drafts
+ vendor  ┌──────────────┐   canonical logs   ┌───────────────────┐   drafts
  data ──▶│  translator  │──▶ (JSON Lines) ──▶ │ detection + build │──▶ MISP
-         └──────────────┘                     └──────────────────┘  (unpublished)
+         └──────────────┘                     └───────────────────┘  (unpublished)
                                                                           │
                                                         review + Publish  ▼
                                                                   approved event
@@ -131,6 +127,55 @@ Factors Drive/Unity, or a BESS EMS) is a new adapter under `adapters/`.
 
 ---
 
+## Local web app (no terminal)
+
+`app.py` is a local web UI that wraps the whole pipeline. It runs only on your
+machine.
+
+```bash
+python3 app.py            # opens http://127.0.0.1:8765 in your browser
+```
+
+Workflow: pick a source adapter -> upload a log file (or use the built-in
+synthetic sample) -> **Analyse** -> review findings as cards -> tick the ones
+you want -> enter your MISP URL + auth key -> **Stage selected as drafts**.
+Staged events are unpublished and organisation-only; you still approve them by
+clicking Publish inside MISP.
+
+New adapters appear in the dropdown automatically - they are read from the same
+`ADAPTERS` registry, so adding a source needs no UI changes.
+
+## Publishing our own feed (for other organisations to subscribe)
+
+`export_feed.py` publishes our own published/approved MISP events as a
+subscribable feed, the same format as the public feeds we consume (URLhaus,
+ThreatFox, Rectifyq ICS-OT). Other organisations - a DSO, another installer, a
+CSIRT - add it in their MISP as: **Sync Actions -> Add Feed -> Format: MISP
+Feed -> URL** pointing at where you serve it.
+
+```bash
+# Export events tagged tlp:green, and serve them locally
+python3 export_feed.py --url https://localhost --key <AUTH_KEY> \
+    --tag tlp:green --out feed_output --serve --port 8080
+```
+
+Only published events are exported (drafts are never included). Use `--tag` to
+control precisely what leaves the organisation - e.g. only events you have
+explicitly marked shareable, rather than everything published internally. For
+anything beyond a quick trial, serve the `feed_output/` directory with a
+regular web server instead of `--serve`.
+
+## Broader automatic categorisation
+
+Beyond the seven named threat scenarios, `analyze_to_misp.py` includes a
+catch-all rule (`rule_generic_anomaly`) that flags external-IP write/control
+events not matched by any of the specific rules, so unusual activity is not
+silently dropped while still being clearly distinguished (lower confidence:
+`data-confidence="possible"` vs `"probable"` for the named scenarios, and
+titled "Uncategorised anomaly"). This is a first step toward classifying
+findings more broadly as real-world data is observed, rather than relying only
+on the seven fixed patterns.
+
 ## MISP prerequisites
 
 - Install the companion `smart-energy-misp` package (taxonomy, 5 object
@@ -150,6 +195,8 @@ Factors Drive/Unity, or a BESS EMS) is a new adapter under `adapters/`.
 | `canonical_schema.md` | The log schema every source normalises to. |
 | `generate_logs.py` | Synthetic log generator (4 device classes, 7 attack episodes). |
 | `analyze_to_misp.py` | Detection + MISP draft staging (approve by Publish). |
+| `app.py` | Local web UI wrapping the pipeline (upload -> analyse -> stage). |
+| `export_feed.py` | Publish our own published events as a feed others can subscribe to. |
 | `adapters/base.py` | Adapter interface. |
 | `adapters/fusionsolar.py` | Huawei FusionSolar adapter. |
 | `examples/fusionsolar_sample.json` | Sample FusionSolar Northbound input. |
@@ -162,5 +209,4 @@ Python 3.8+. Standard library only — no third-party packages required.
 
 ## License
 
-See `LICENSE`. MIT is provided as a sensible default; confirm the choice with
-Parity Platform before publishing.
+MIT - see `LICENSE`.

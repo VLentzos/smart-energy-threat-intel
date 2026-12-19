@@ -47,7 +47,7 @@ TPL = {
     "energy-installation": ("607e349d-3fd6-4193-a060-199de3d3917a", "1"),
 }
 LAN_NET = ipaddress.ip_network("10.20.0.0/24")
-CLOUD_OK = {"185.60.11.7", "185.60.11.8"}
+CLOUD_OK = {"198.51.100.7", "198.51.100.8"}
 STATE_FILE = ".pipeline_state.json"
 
 U = lambda: str(uuid.uuid4())
@@ -200,8 +200,62 @@ def rule_firmware_ota(logs):
     return findings
 
 
+
+# --------------------------------------------------------------------------
+# GENERIC AUTO-CATEGORISATION RULE
+# Catches suspicious activity that does not match one of the seven named
+# scenarios above, so unrecognised patterns are not silently dropped. It
+# groups any WRITE/control-type event from an external source, per device,
+# and classifies it by device class + grid impact heuristics. Confidence is
+# deliberately lower ("possible") than the named rules ("probable"), since
+# this is a catch-all rather than a scenario-specific match.
+# --------------------------------------------------------------------------
+WRITE_EVENTS = {"remote_command", "config_change", "setpoint_change",
+                "southbound_write", "remote_disconnect", "firmware_update",
+                "firmware_push"}
+
+GENERIC_IMPACT_BY_DEVICE = {
+    "solar-inverter": "power-output-manipulation",
+    "smart-meter": "metering-data-falsification",
+    "scada-gateway": "power-output-manipulation",
+    "bess": "ramp-rate-manipulation",
+}
+
+
+def rule_generic_anomaly(logs):
+    """Catch-all: any external-IP write/control event not already covered by
+    a named scenario. Groups by (src_ip, device_id) so repeated benign noise
+    from the same pair does not create many separate findings."""
+    already_ids = set()
+    for rule in (rule_cloud_fleet_hijack, rule_internet_takeover, rule_ami_disconnect,
+                 rule_scada_pivot, rule_bess_manipulation, rule_meter_falsification,
+                 rule_firmware_ota):
+        for f in rule(logs):
+            already_ids.update(f["devices"])
+
+    hits = [l for l in logs if l["event"] in WRITE_EVENTS and is_external(l["src_ip"])
+            and l["device_id"] not in already_ids]
+    by_key = defaultdict(list)
+    for l in hits:
+        by_key[(l["src_ip"], l["device_id"])].append(l)
+
+    findings = []
+    for (ip, dev_id), group in by_key.items():
+        dt = group[0]["device_type"]
+        findings.append(_finding(
+            scenario="Uncategorised anomaly (auto-detected)",
+            device_class=dt, surface="unspecified",
+            grid_impact=GENERIC_IMPACT_BY_DEVICE.get(dt, "availability-loss"),
+            cascading="local-installation",
+            aggregation=["single-vendor-monoculture"], safety="none",
+            src_ip=ip, evidence=group,
+            title=f"Unrecognised write/control activity on {dt} from external host"))
+    return findings
+
+
 RULES = [rule_cloud_fleet_hijack, rule_internet_takeover, rule_ami_disconnect,
-         rule_scada_pivot, rule_bess_manipulation, rule_meter_falsification, rule_firmware_ota]
+         rule_scada_pivot, rule_bess_manipulation, rule_meter_falsification, rule_firmware_ota,
+         rule_generic_anomaly]
 
 
 def _finding(scenario, device_class, surface, grid_impact, cascading,
@@ -250,7 +304,7 @@ def build_draft_event(f):
         tag(f'smart-energy:grid-impact="{f["grid_impact"]}"'),
         tag(f'smart-energy:cascading-potential="{f["cascading"]}"'),
         tag('smart-energy:detection-source="device-log"'),
-        tag('smart-energy:data-confidence="probable"'),
+        tag('smart-energy:data-confidence="possible"' if f["scenario"].startswith("Uncategorised") else 'smart-energy:data-confidence="probable"'),
         tag(f'misp-galaxy:smart-energy-threat-scenario="{f["scenario"]}"'),
         tag('eu-nis2:sector="energy"'),
         tag('tlp:amber'),

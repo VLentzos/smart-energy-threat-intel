@@ -39,5 +39,5 @@ rules stay source-agnostic:
 ## Example record
 
 ```json
-{"ts":"2026-07-14T00:43:40Z","device_type":"solar-inverter","device_id":"SOL-014-01","site":"Site-DEMO-IND-014","src_ip":"193.201.54.9","event":"remote_command","severity":"critical","msg":"Bulk curtailment/disconnect command issued via cloud API","details":{"command":"set_active_power","value_pct":0,"via":"cloud-api"}}
+{"ts":"2026-07-14T00:43:40Z","device_type":"solar-inverter","device_id":"SOL-014-01","site":"Site-DEMO-IND-014","src_ip":"203.0.113.9","event":"remote_command","severity":"critical","msg":"Bulk curtailment/disconnect command issued via cloud API","details":{"command":"set_active_power","value_pct":0,"via":"cloud-api"}}
 ```
