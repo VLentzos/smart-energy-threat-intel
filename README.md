@@ -1,5 +1,11 @@
 # Smart-Energy Threat-Intelligence Pipeline
 
+> **⚠️ Demo / simulation only — not connected to any real system.**
+> Everything in this repository runs against **synthetic data**. No real
+> company infrastructure, no real credentials or tokens, and no real
+> customer data are included or required anywhere in this repo. It's safe
+> to clone and run to see how the pipeline behaves end-to-end.
+
 Turn device logs from smart-energy installations (solar inverters, smart meters,
 SCADA gateways, battery storage) into structured **MISP events** — with a
 human-in-the-loop approval step that happens **inside MISP**.
@@ -17,9 +23,9 @@ pipeline produces events that use exactly those tags and objects.
 
 ```
              adapters/                          analyze_to_misp.py
- vendor  ┌──────────────┐   canonical logs   ┌───────────────────┐   drafts
+ vendor  ┌─────────────┐   canonical logs   ┌──────────────────┐   drafts
  data ──▶│  translator  │──▶ (JSON Lines) ──▶ │ detection + build │──▶ MISP
-         └──────────────┘                     └───────────────────┘  (unpublished)
+         └──────────────┘                     └──────────────────┘  (unpublished)
                                                                           │
                                                         review + Publish  ▼
                                                                   approved event
