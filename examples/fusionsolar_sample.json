@@ -1,0 +1,16 @@
+{
+  "_comment": "Illustrative FusionSolar Northbound export: getDevList + getAlarmList combined. Field names follow the Northbound Interface Reference.",
+  "devices": [
+    {"devId": 1001, "devName": "INV-01", "esnCode": "INV21ABC0001", "devTypeId": 1,  "stationCode": "NE=Plant-014"},
+    {"devId": 1002, "devName": "INV-02", "esnCode": "INV21ABC0002", "devTypeId": 1,  "stationCode": "NE=Plant-014"},
+    {"devId": 2001, "devName": "MTR-01", "esnCode": "MTR47ABC0001", "devTypeId": 17, "stationCode": "NE=Plant-014"},
+    {"devId": 3001, "devName": "ESS-01", "esnCode": "ESS39ABC0001", "devTypeId": 39, "stationCode": "NE=Plant-014"},
+    {"devId": 4001, "devName": "LOG-01", "esnCode": "LOG62ABC0001", "devTypeId": 62, "stationCode": "NE=Plant-014"}
+  ],
+  "alarms": [
+    {"alarmId": 9001, "devId": 1001, "esnCode": "INV21ABC0001", "alarmName": "Abnormal firmware upgrade", "alarmCause": "Upgrade package signature mismatch", "raiseTime": 1789900000000, "lev": 1, "stationCode": "NE=Plant-014"},
+    {"alarmId": 9002, "devId": 4001, "esnCode": "LOG62ABC0001", "alarmName": "Configuration parameter changed remotely", "alarmCause": "Remote parameter write", "raiseTime": 1789900600000, "lev": 2, "stationCode": "NE=Plant-014"},
+    {"alarmId": 9003, "devId": 3001, "esnCode": "ESS39ABC0001", "alarmName": "Battery over-temperature", "alarmCause": "Cell temperature above threshold", "raiseTime": 1789901200000, "lev": 1, "stationCode": "NE=Plant-014"},
+    {"alarmId": 9004, "devId": 2001, "esnCode": "MTR47ABC0001", "alarmName": "Communication interrupted", "alarmCause": "Device offline", "raiseTime": 1789901800000, "lev": 3, "stationCode": "NE=Plant-014"}
+  ]
+}
