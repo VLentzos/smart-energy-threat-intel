@@ -1,0 +1,10 @@
+__pycache__/
+*.pyc
+smart_energy_logs.jsonl
+fs_canonical.jsonl
+drafts/
+.pipeline_state.json
+feed_output/
+.env
+*.pid
+*.log
